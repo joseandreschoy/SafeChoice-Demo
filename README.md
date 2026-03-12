@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SafeChoice
 
 Dermatology treatment management app built with Next.js (App Router) and a Supabase-backed backend.
@@ -47,3 +48,5 @@ Apply the SQL migration in [supabase/migrations/20260312_safechoice_backend.sql]
 - Auth now runs through Supabase Auth with Next.js route handlers and middleware-backed session refresh.
 - The app stores dermatologist photos, endorsed product images, and treatment PDFs in Supabase Storage.
 - New patient and dermatologist registrations immediately create real backend records instead of browser-local state.
+=======
+>>>>>>> 8f688f2312dcb6b02dca6eee10e1a9a07b173ae6
