@@ -4,6 +4,7 @@ import { PatientFinder } from "./components/PatientFinder";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { DermatologistLanding } from "./components/DermatologistLanding";
 import { Login } from "./components/Login";
+import { DermatologistRegister } from "./components/DermatologistRegister";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 
 export const router = createBrowserRouter([
@@ -13,6 +14,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: PatientFinder },
       { path: "login", Component: Login },
+      { path: "register", Component: DermatologistRegister },
       { 
         path: "admin", 
         element: (

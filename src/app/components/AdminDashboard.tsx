@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router";
-import { Plus, FileText, Package, QrCode, Trash2, Home, LogOut } from "lucide-react";
+import { Plus, FileText, Package, Trash2, Home, LogOut, User } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
@@ -10,6 +10,7 @@ import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Badge } from "./ui/badge";
+import { ThemeToggle } from "./ThemeToggle";
 import { toast } from "sonner";
 import {
   getDermatologists,
@@ -133,23 +134,24 @@ export function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-white border-b shadow-sm">
+      <header className="bg-gradient-to-r from-cyan-600 via-teal-600 to-blue-700 dark:from-cyan-800 dark:via-teal-800 dark:to-blue-900 text-white border-b shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h1 className="text-3xl font-semibold text-gray-900">Admin Dashboard</h1>
-              <p className="mt-2 text-gray-600">Manage your treatment plans and recommended products</p>
+              <h1 className="text-4xl font-bold mb-1">Admin Dashboard</h1>
+              <p className="text-lg text-cyan-100">Manage your treatment plans and recommended products</p>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <ThemeToggle />
               <Link to="/">
-                <Button variant="outline">
+                <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white border-white/30">
                   <Home className="w-4 h-4 mr-2" />
                   Patient View
                 </Button>
               </Link>
-              <Button variant="outline" onClick={handleLogout}>
+              <Button variant="secondary" onClick={handleLogout} className="bg-white/20 hover:bg-white/30 text-white border-white/30">
                 <LogOut className="w-4 h-4 mr-2" />
                 Logout
               </Button>
@@ -161,34 +163,48 @@ export function AdminDashboard() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome Banner */}
         {currentDermatologist && (
-          <Card className="mb-6 bg-gradient-to-r from-blue-600 to-blue-700 text-white border-0">
-            <CardHeader>
-              <div className="flex justify-between items-start">
-                <div>
-                  <CardTitle className="text-2xl text-white">Welcome, {currentDermatologist.name}</CardTitle>
-                  <CardDescription className="text-blue-100 mt-2">
-                    {currentDermatologist.specialty} • {currentDermatologist.experience}
-                  </CardDescription>
+          <Card className="mb-8 bg-gradient-to-br from-cyan-50 via-teal-50 to-blue-50 dark:from-cyan-950 dark:via-teal-950 dark:to-blue-950 border-2 border-primary/20 overflow-hidden relative">
+            <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
+            <CardHeader className="relative">
+              <div className="flex flex-col md:flex-row justify-between items-start gap-4">
+                <div className="flex items-start gap-4">
+                  <div className="relative">
+                    <div className="absolute inset-0 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl blur-lg opacity-50"></div>
+                    <img 
+                      src={currentDermatologist.photoUrl}
+                      alt={currentDermatologist.name}
+                      className="relative w-20 h-20 object-cover rounded-xl border-2 border-white dark:border-gray-800 shadow-lg"
+                    />
+                  </div>
+                  <div>
+                    <CardTitle className="text-3xl text-foreground">Welcome, {currentDermatologist.name}</CardTitle>
+                    <CardDescription className="text-lg mt-1 text-muted-foreground">
+                      {currentDermatologist.specialty}{currentDermatologist.yearsExperience ? ` • ${currentDermatologist.yearsExperience} years experience` : ''}
+                    </CardDescription>
+                  </div>
                 </div>
                 <QRCodeDialog dermatologist={currentDermatologist} />
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-3 gap-4 mt-2">
-                <div className="bg-white/10 rounded-lg p-4">
-                  <p className="text-sm text-blue-100">Total Treatments</p>
-                  <p className="text-3xl font-semibold mt-1">{treatments.length}</p>
+            <CardContent className="relative">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-gradient-to-br from-cyan-500 to-cyan-600 dark:from-cyan-600 dark:to-cyan-700 rounded-xl p-5 text-white shadow-lg">
+                  <FileText className="w-8 h-8 mb-2 opacity-80" />
+                  <p className="text-sm opacity-90">Total Treatments</p>
+                  <p className="text-4xl font-bold mt-1">{treatments.length}</p>
                 </div>
-                <div className="bg-white/10 rounded-lg p-4">
-                  <p className="text-sm text-blue-100">Total Products</p>
-                  <p className="text-3xl font-semibold mt-1">
+                <div className="bg-gradient-to-br from-teal-500 to-teal-600 dark:from-teal-600 dark:to-teal-700 rounded-xl p-5 text-white shadow-lg">
+                  <Package className="w-8 h-8 mb-2 opacity-80" />
+                  <p className="text-sm opacity-90">Total Products</p>
+                  <p className="text-4xl font-bold mt-1">
                     {Array.from(productMap.values()).reduce((sum, products) => sum + products.length, 0)}
                   </p>
                 </div>
-                <div className="bg-white/10 rounded-lg p-4">
-                  <p className="text-sm text-blue-100">Your QR Link</p>
+                <div className="bg-gradient-to-br from-blue-500 to-blue-600 dark:from-blue-600 dark:to-blue-700 rounded-xl p-5 text-white shadow-lg">
+                  <User className="w-8 h-8 mb-2 opacity-80" />
+                  <p className="text-sm opacity-90">Your QR Link</p>
                   <p className="text-xs mt-2 font-mono bg-white/20 px-2 py-1 rounded truncate">
-                    {window.location.origin}/dr/{currentDermatologist.id}
+                    /dr/{currentDermatologist.id}
                   </p>
                 </div>
               </div>
@@ -198,12 +214,12 @@ export function AdminDashboard() {
 
         {currentDermId && (
           <Tabs defaultValue="treatments" className="space-y-6">
-            <TabsList>
-              <TabsTrigger value="treatments" className="flex items-center gap-2">
+            <TabsList className="bg-muted">
+              <TabsTrigger value="treatments" className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <FileText className="w-4 h-4" />
                 Treatments ({treatments.length})
               </TabsTrigger>
-              <TabsTrigger value="products" className="flex items-center gap-2">
+              <TabsTrigger value="products" className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                 <Package className="w-4 h-4" />
                 Products
               </TabsTrigger>
@@ -212,33 +228,36 @@ export function AdminDashboard() {
             {/* Treatments Tab */}
             <TabsContent value="treatments" className="space-y-4">
               <div className="flex justify-between items-center">
-                <h2 className="text-2xl font-semibold">Treatment Plans</h2>
+                <div className="flex items-center gap-3">
+                  <div className="h-1 w-12 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"></div>
+                  <h2 className="text-3xl font-bold text-foreground">Treatment Plans</h2>
+                </div>
                 <Dialog open={showTreatmentDialog} onOpenChange={setShowTreatmentDialog}>
                   <DialogTrigger asChild>
-                    <Button>
+                    <Button className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">
                       <Plus className="w-4 h-4 mr-2" />
                       Add Treatment
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-2xl">
                     <DialogHeader>
-                      <DialogTitle>Add New Treatment</DialogTitle>
-                      <DialogDescription>Upload a treatment PDF and configure its parameters</DialogDescription>
+                      <DialogTitle className="text-2xl">Add New Treatment</DialogTitle>
+                      <DialogDescription className="text-base">Upload a treatment PDF and configure its parameters</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleAddTreatment} className="space-y-4">
                       <div>
                         <Label htmlFor="title">Treatment Title</Label>
-                        <Input id="title" name="title" required placeholder="e.g., Acne Treatment Protocol" />
+                        <Input id="title" name="title" required placeholder="e.g., Acne Treatment Protocol" className="border-2" />
                       </div>
                       <div>
                         <Label htmlFor="description">Description</Label>
-                        <Textarea id="description" name="description" required placeholder="Brief description of the treatment" />
+                        <Textarea id="description" name="description" required placeholder="Brief description of the treatment" className="border-2" />
                       </div>
                       <div className="grid grid-cols-3 gap-4">
                         <div>
                           <Label htmlFor="condition">Condition</Label>
                           <Select name="condition" required>
-                            <SelectTrigger id="condition">
+                            <SelectTrigger id="condition" className="border-2">
                               <SelectValue placeholder="Select" />
                             </SelectTrigger>
                             <SelectContent>
@@ -254,7 +273,7 @@ export function AdminDashboard() {
                         <div>
                           <Label htmlFor="skinType">Skin Type</Label>
                           <Select name="skinType" required>
-                            <SelectTrigger id="skinType">
+                            <SelectTrigger id="skinType" className="border-2">
                               <SelectValue placeholder="Select" />
                             </SelectTrigger>
                             <SelectContent>
@@ -269,7 +288,7 @@ export function AdminDashboard() {
                         <div>
                           <Label htmlFor="severity">Severity</Label>
                           <Select name="severity" required>
-                            <SelectTrigger id="severity">
+                            <SelectTrigger id="severity" className="border-2">
                               <SelectValue placeholder="Select" />
                             </SelectTrigger>
                             <SelectContent>
@@ -282,33 +301,33 @@ export function AdminDashboard() {
                       </div>
                       <div>
                         <Label htmlFor="pdf">Upload PDF</Label>
-                        <Input id="pdf" name="pdf" type="file" accept=".pdf" required />
-                        <p className="text-sm text-gray-500 mt-1">Upload treatment protocol document (PDF format)</p>
+                        <Input id="pdf" name="pdf" type="file" accept=".pdf" required className="border-2" />
+                        <p className="text-sm text-muted-foreground mt-1">Upload treatment protocol document (PDF format)</p>
                       </div>
                       <div className="flex justify-end gap-2 pt-4">
                         <Button type="button" variant="outline" onClick={() => setShowTreatmentDialog(false)}>
                           Cancel
                         </Button>
-                        <Button type="submit">Add Treatment</Button>
+                        <Button type="submit" className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">Add Treatment</Button>
                       </div>
                     </form>
                   </DialogContent>
                 </Dialog>
               </div>
 
-              <div className="grid grid-cols-1 gap-4">
+              <div className="grid grid-cols-1 gap-6">
                 {treatments.map(treatment => {
                   const products = productMap.get(treatment.id) || [];
                   return (
-                    <Card key={treatment.id}>
-                      <CardHeader>
+                    <Card key={treatment.id} className="border-2 hover:shadow-xl transition-all duration-300">
+                      <CardHeader className="bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-950 dark:to-blue-950">
                         <div className="flex justify-between items-start">
                           <div className="flex-1">
-                            <CardTitle>{treatment.title}</CardTitle>
-                            <CardDescription className="mt-2">{treatment.description}</CardDescription>
-                            <div className="flex gap-2 mt-3">
-                              <Badge>{treatment.condition}</Badge>
-                              <Badge variant="outline">{treatment.skinType}</Badge>
+                            <CardTitle className="text-2xl">{treatment.title}</CardTitle>
+                            <CardDescription className="mt-2 text-base">{treatment.description}</CardDescription>
+                            <div className="flex gap-2 mt-4 flex-wrap">
+                              <Badge className="bg-primary">{treatment.condition}</Badge>
+                              <Badge variant="outline" className="border-secondary text-secondary">{treatment.skinType}</Badge>
                               <Badge variant="outline">{treatment.severity}</Badge>
                             </div>
                           </div>
@@ -316,20 +335,22 @@ export function AdminDashboard() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDeleteTreatment(treatment.id)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
                       </CardHeader>
-                      <CardContent>
+                      <CardContent className="pt-6">
                         <div className="space-y-4">
-                          <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                          <div className="flex items-center justify-between p-4 bg-muted rounded-lg border-2">
                             <div className="flex items-center gap-3">
-                              <FileText className="w-5 h-5 text-blue-600" />
-                              <span className="text-sm font-medium">{treatment.pdfName}</span>
+                              <div className="p-2 bg-primary rounded-lg">
+                                <FileText className="w-5 h-5 text-primary-foreground" />
+                              </div>
+                              <span className="text-sm font-semibold">{treatment.pdfName}</span>
                             </div>
-                            <Button variant="outline" size="sm" asChild>
+                            <Button variant="outline" size="sm" className="border-2" asChild>
                               <a href={treatment.pdfUrl} target="_blank" rel="noopener noreferrer">
                                 View PDF
                               </a>
@@ -338,10 +359,14 @@ export function AdminDashboard() {
 
                           <div>
                             <div className="flex justify-between items-center mb-3">
-                              <h4 className="font-medium text-sm">Recommended Products ({products.length})</h4>
+                              <h4 className="font-semibold text-base flex items-center gap-2">
+                                <Package className="w-4 h-4 text-primary" />
+                                Recommended Products ({products.length})
+                              </h4>
                               <Button
                                 variant="outline"
                                 size="sm"
+                                className="border-2"
                                 onClick={() => {
                                   setSelectedTreatmentForProduct(treatment.id);
                                   setShowProductDialog(true);
@@ -354,15 +379,15 @@ export function AdminDashboard() {
                             {products.length > 0 ? (
                               <div className="space-y-2">
                                 {products.map(product => (
-                                  <div key={product.id} className="flex items-start justify-between p-3 bg-white border rounded-lg">
+                                  <div key={product.id} className="flex items-start justify-between p-4 bg-card border-2 rounded-lg hover:shadow-md transition-shadow">
                                     <div className="flex-1">
-                                      <p className="font-medium text-sm">{product.name}</p>
-                                      <p className="text-xs text-gray-600 mt-1">{product.description}</p>
+                                      <p className="font-semibold text-sm">{product.name}</p>
+                                      <p className="text-xs text-muted-foreground mt-1">{product.description}</p>
                                       <a
                                         href={product.link}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-xs text-blue-600 hover:underline mt-1 inline-block"
+                                        className="text-xs text-primary hover:underline mt-2 inline-block"
                                       >
                                         {product.link}
                                       </a>
@@ -371,7 +396,7 @@ export function AdminDashboard() {
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => handleDeleteProduct(product.id)}
-                                      className="text-red-600 hover:text-red-700 hover:bg-red-50 ml-2"
+                                      className="text-destructive hover:text-destructive hover:bg-destructive/10 ml-2"
                                     >
                                       <Trash2 className="w-3 h-3" />
                                     </Button>
@@ -379,7 +404,7 @@ export function AdminDashboard() {
                                 ))}
                               </div>
                             ) : (
-                              <p className="text-sm text-gray-500 text-center py-4">No products added yet</p>
+                              <p className="text-sm text-muted-foreground text-center py-6 bg-muted rounded-lg border-2 border-dashed">No products added yet</p>
                             )}
                           </div>
                         </div>
@@ -390,12 +415,14 @@ export function AdminDashboard() {
               </div>
 
               {treatments.length === 0 && (
-                <Card className="p-12">
+                <Card className="p-16 border-dashed border-2">
                   <div className="text-center">
-                    <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No treatments yet</h3>
-                    <p className="text-gray-600 mb-4">Get started by adding your first treatment plan</p>
-                    <Button onClick={() => setShowTreatmentDialog(true)}>
+                    <div className="inline-block p-6 bg-gradient-to-br from-cyan-100 to-blue-100 dark:from-cyan-900 dark:to-blue-900 rounded-full mb-6">
+                      <FileText className="w-16 h-16 text-primary" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-foreground mb-3">No treatments yet</h3>
+                    <p className="text-lg text-muted-foreground mb-6">Get started by adding your first treatment plan</p>
+                    <Button onClick={() => setShowTreatmentDialog(true)} className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">
                       <Plus className="w-4 h-4 mr-2" />
                       Add Treatment
                     </Button>
@@ -406,13 +433,16 @@ export function AdminDashboard() {
 
             {/* Products Tab */}
             <TabsContent value="products" className="space-y-4">
-              <h2 className="text-2xl font-semibold">All Products</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="flex items-center gap-3">
+                <div className="h-1 w-12 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"></div>
+                <h2 className="text-3xl font-bold text-foreground">All Products</h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {Array.from(productMap.entries()).map(([treatmentId, products]) => {
                   const treatment = treatments.find(t => t.id === treatmentId);
                   return products.map(product => (
-                    <Card key={product.id}>
-                      <CardHeader>
+                    <Card key={product.id} className="border-2 hover:shadow-xl transition-all duration-300">
+                      <CardHeader className="bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950 dark:to-blue-950">
                         <div className="flex justify-between items-start">
                           <div>
                             <CardTitle className="text-lg">{product.name}</CardTitle>
@@ -426,15 +456,15 @@ export function AdminDashboard() {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDeleteProduct(product.id)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
                           >
                             <Trash2 className="w-3 h-3" />
                           </Button>
                         </div>
                       </CardHeader>
-                      <CardContent>
-                        <p className="text-sm text-gray-600 mb-3">{product.description}</p>
-                        <Button variant="outline" size="sm" className="w-full" asChild>
+                      <CardContent className="pt-4">
+                        <p className="text-sm text-muted-foreground mb-4">{product.description}</p>
+                        <Button variant="outline" size="sm" className="w-full border-2" asChild>
                           <a href={product.link} target="_blank" rel="noopener noreferrer">
                             View Product Link
                           </a>
@@ -452,27 +482,27 @@ export function AdminDashboard() {
         <Dialog open={showProductDialog} onOpenChange={setShowProductDialog}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add Product</DialogTitle>
-              <DialogDescription>Add a recommended product with purchase link</DialogDescription>
+              <DialogTitle className="text-2xl">Add Product</DialogTitle>
+              <DialogDescription className="text-base">Add a recommended product with purchase link</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleAddProduct} className="space-y-4">
               <div>
                 <Label htmlFor="product-name">Product Name</Label>
-                <Input id="product-name" name="name" required placeholder="e.g., CeraVe Foaming Cleanser" />
+                <Input id="product-name" name="name" required placeholder="e.g., CeraVe Foaming Cleanser" className="border-2" />
               </div>
               <div>
                 <Label htmlFor="product-description">Description</Label>
-                <Textarea id="product-description" name="description" required placeholder="Brief product description" />
+                <Textarea id="product-description" name="description" required placeholder="Brief product description" className="border-2" />
               </div>
               <div>
                 <Label htmlFor="product-link">Product Link</Label>
-                <Input id="product-link" name="link" type="url" required placeholder="https://example.com/product" />
+                <Input id="product-link" name="link" type="url" required placeholder="https://example.com/product" className="border-2" />
               </div>
               <div className="flex justify-end gap-2 pt-4">
                 <Button type="button" variant="outline" onClick={() => setShowProductDialog(false)}>
                   Cancel
                 </Button>
-                <Button type="submit">Add Product</Button>
+                <Button type="submit" className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">Add Product</Button>
               </div>
             </form>
           </DialogContent>
