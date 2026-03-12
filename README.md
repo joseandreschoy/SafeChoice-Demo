@@ -14,8 +14,6 @@ Test the application with these credentials:
 - **sarah.smith@dermclinic.com** / demo123
 - **michael.jones@dermclinic.com** / demo123
 
-## What's Included
-
 ✅ **Patient-facing finder** - Filter by condition, skin type, and severity  
 ✅ **Admin dashboard** - Dermatologists can manage treatments and products  
 ✅ **QR code landing pages** - Each dermatologist gets their own branded page  
@@ -50,15 +48,7 @@ app/
 
 ## Deploy to Vercel
 
-1. **Push to GitHub:**
-
-   ```bash
-   git add .
-   git commit -m "Complete Next.js migration"
-   git push
-   ```
-
-2. **Import on Vercel:**
+1. **Import on Vercel:**
    - Go to [vercel.com](https://vercel.com)
    - Click "Import Project"
    - Select your GitHub repository
@@ -106,20 +96,3 @@ This is a Next.js project optimized for:
 - Vercel deployment
 
 All components use `'use client'` directive where needed for client-side interactivity while maintaining Next.js optimization benefits.
-
-## Future Enhancements
-
-Consider adding:
-
-- Supabase for real backend database
-- AWS deployment for scalability
-- Real file upload to S3 or Cloudinary
-- Email notifications
-- Advanced search and filtering
-- Analytics dashboard
-
----
-
-**Migration Status:** ✅ Complete  
-**Last Updated:** March 12, 2026  
-**Ready for:** Production deployment on Vercel
