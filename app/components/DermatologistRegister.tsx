@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { UserPlus, Upload, Plus, X, ArrowLeft, FileText, Package, User, Stethoscope } from "lucide-react";
+import { UserPlus, Plus, X, ArrowLeft, FileText, Package, User, Stethoscope } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -11,7 +11,7 @@ import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { ThemeToggle } from "./ThemeToggle";
-import { createDermatologist, createTreatment, createProduct, Dermatologist, EndorsedProduct } from "../lib/storage";
+import { registerDermatologist } from "../lib/api";
 import { Badge } from "./ui/badge";
 
 interface TreatmentForm {
@@ -67,11 +67,7 @@ export function DermatologistRegister() {
     const file = e.target.files?.[0];
     if (file) {
       setPhotoFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      setPhotoPreview(URL.createObjectURL(file));
     }
   };
 
@@ -180,16 +176,6 @@ export function DermatologistRegister() {
     }
   };
 
-  // Convert file to base64
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = (error) => reject(error);
-    });
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -206,97 +192,62 @@ export function DermatologistRegister() {
         throw new Error("Please add at least one credential");
       }
 
-      // Generate dermatologist ID
-      const dermId = `dr-${name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`;
+      const normalizedEmail = email.trim().toLowerCase();
+      const formData = new FormData();
+      formData.set("name", name.trim());
+      formData.set("email", normalizedEmail);
+      formData.set("password", password);
+      formData.set("specialty", specialty.trim());
+      formData.set("bio", bio.trim());
+      formData.set("yearsExperience", yearsExperience);
+      formData.set("credentials", JSON.stringify(filteredCredentials));
+      formData.set(
+        "endorsedProducts",
+        JSON.stringify(
+          endorsedProducts.map((product) => ({
+            name: product.name,
+            description: product.description,
+            category: product.category,
+            link: product.link,
+          })),
+        ),
+      );
+      formData.set(
+        "treatments",
+        JSON.stringify(
+          treatments.map((treatment) => ({
+            title: treatment.title,
+            description: treatment.description,
+            condition: treatment.condition,
+            skinType: treatment.skinType,
+            severity: treatment.severity,
+            pdfName: treatment.pdfName,
+            products: treatment.products,
+          })),
+        ),
+      );
 
-      // Process photo
-      let photoUrl = "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&h=400&fit=crop";
       if (photoFile) {
-        photoUrl = await fileToBase64(photoFile);
+        formData.set("photo", photoFile);
       }
 
-      // Process endorsed products
-      const processedEndorsedProducts: EndorsedProduct[] = [];
-      for (let i = 0; i < endorsedProducts.length; i++) {
-        const ep = endorsedProducts[i];
-        if (ep.name && ep.description && ep.category && ep.link) {
-          let imageUrl = "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=300&h=300&fit=crop";
-          if (ep.imageFile) {
-            imageUrl = await fileToBase64(ep.imageFile);
-          }
-          processedEndorsedProducts.push({
-            id: `ep-${Date.now()}-${i}`,
-            name: ep.name,
-            description: ep.description,
-            category: ep.category,
-            link: ep.link,
-            imageUrl
-          });
+      endorsedProducts.forEach((product, index) => {
+        if (product.imageFile) {
+          formData.set(`endorsedProductImage:${index}`, product.imageFile);
         }
-      }
-
-      // Create dermatologist
-      const dermatologist: Omit<Dermatologist, 'id' | 'createdAt'> = {
-        name,
-        specialty,
-        email,
-        bio,
-        credentials: filteredCredentials,
-        yearsExperience: parseInt(yearsExperience),
-        photoUrl,
-        endorsedProducts: processedEndorsedProducts
-      };
-
-      const createdDerm = createDermatologist(dermatologist);
-
-      // Store password (in a real app, this would be hashed and stored securely)
-      const users = JSON.parse(localStorage.getItem('users') || '[]');
-      users.push({
-        email,
-        password,
-        dermatologistId: createdDerm.id
       });
-      localStorage.setItem('users', JSON.stringify(users));
 
-      // Process treatments
-      for (let i = 0; i < treatments.length; i++) {
-        const t = treatments[i];
-        if (t.title && t.description && t.condition && t.skinType && t.severity) {
-          let pdfUrl = "#";
-          if (t.pdfFile) {
-            pdfUrl = await fileToBase64(t.pdfFile);
-          }
-
-          const createdTreatment = createTreatment({
-            dermatologistId: createdDerm.id,
-            title: t.title,
-            description: t.description,
-            pdfUrl,
-            pdfName: t.pdfName || "treatment.pdf",
-            condition: t.condition,
-            skinType: t.skinType,
-            severity: t.severity
-          });
-
-          // Add products for this treatment
-          for (const product of t.products) {
-            if (product.name && product.description && product.link) {
-              createProduct({
-                treatmentId: createdTreatment.id,
-                name: product.name,
-                description: product.description,
-                link: product.link
-              });
-            }
-          }
+      treatments.forEach((treatment, index) => {
+        if (treatment.pdfFile) {
+          formData.set(`treatmentPdf:${index}`, treatment.pdfFile);
         }
-      }
+      });
 
-      // Success - redirect to login
-      alert("Registration successful! Please log in with your credentials.");
-      router.push("/login");
+      await registerDermatologist(formData);
+      router.push("/admin");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
+    } finally {
       setLoading(false);
     }
   };
@@ -315,6 +266,26 @@ export function DermatologistRegister() {
             </div>
             <div className="flex items-center gap-3">
               <ThemeToggle />
+              <div className="hidden sm:flex items-center rounded-lg border border-white/30 bg-white/10 p-1">
+                <Link href="/register">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="bg-white text-slate-900 hover:bg-white"
+                  >
+                    Dermatologist
+                  </Button>
+                </Link>
+                <Link href="/register?role=patient">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-white hover:bg-white/20 hover:text-white"
+                  >
+                    Patient
+                  </Button>
+                </Link>
+              </div>
               <Link href="/">
                 <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white border-white/30">
                   <ArrowLeft className="w-4 h-4 mr-2" />
@@ -353,7 +324,7 @@ export function DermatologistRegister() {
                     id="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Dr. Jane Smith"
+                    placeholder="Enter your full name"
                     required
                     className="border-2"
                   />
@@ -365,7 +336,7 @@ export function DermatologistRegister() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="jane.smith@example.com"
+                    placeholder="Enter your professional email"
                     required
                     className="border-2"
                   />
@@ -391,7 +362,7 @@ export function DermatologistRegister() {
                     id="specialty"
                     value={specialty}
                     onChange={(e) => setSpecialty(e.target.value)}
-                    placeholder="Cosmetic Dermatology"
+                    placeholder="Enter your specialty"
                     required
                     className="border-2"
                   />
@@ -406,7 +377,7 @@ export function DermatologistRegister() {
                   min="0"
                   value={yearsExperience}
                   onChange={(e) => setYearsExperience(e.target.value)}
-                  placeholder="15"
+                  placeholder="Enter total years of experience"
                   required
                   className="border-2"
                 />
@@ -418,7 +389,7 @@ export function DermatologistRegister() {
                   id="bio"
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="Share your expertise, approach to patient care, and what makes your practice unique..."
+                  placeholder="Describe your expertise and patient care approach"
                   rows={4}
                   required
                   className="border-2"
@@ -439,7 +410,7 @@ export function DermatologistRegister() {
                       <Input
                         value={credential}
                         onChange={(e) => updateCredential(index, e.target.value)}
-                        placeholder="MD, Board Certified Dermatologist"
+                        placeholder="Enter a credential or certification"
                         className="border-2"
                       />
                       {credentials.length > 1 && (
@@ -530,7 +501,7 @@ export function DermatologistRegister() {
                           <Input
                             value={product.name}
                             onChange={(e) => updateEndorsedProduct(index, "name", e.target.value)}
-                            placeholder="Advanced Retinol Serum"
+                            placeholder="Enter product name"
                             className="border-2"
                           />
                         </div>
@@ -560,7 +531,7 @@ export function DermatologistRegister() {
                         <Textarea
                           value={product.description}
                           onChange={(e) => updateEndorsedProduct(index, "description", e.target.value)}
-                          placeholder="Why you recommend this product and its key benefits..."
+                          placeholder="Describe why you recommend this product"
                           rows={2}
                           className="border-2"
                         />
@@ -571,7 +542,7 @@ export function DermatologistRegister() {
                         <Input
                           value={product.link}
                           onChange={(e) => updateEndorsedProduct(index, "link", e.target.value)}
-                          placeholder="https://example.com/product"
+                          placeholder="Paste the product URL"
                           type="url"
                           className="border-2"
                         />
@@ -642,7 +613,7 @@ export function DermatologistRegister() {
                           <Input
                             value={treatment.title}
                             onChange={(e) => updateTreatment(tIndex, "title", e.target.value)}
-                            placeholder="Acne Treatment Protocol"
+                            placeholder="Enter treatment title"
                             className="border-2"
                           />
                         </div>
@@ -667,7 +638,7 @@ export function DermatologistRegister() {
                         <Textarea
                           value={treatment.description}
                           onChange={(e) => updateTreatment(tIndex, "description", e.target.value)}
-                          placeholder="Comprehensive treatment approach for this condition..."
+                          placeholder="Describe the treatment approach"
                           rows={2}
                           className="border-2"
                         />
@@ -768,21 +739,21 @@ export function DermatologistRegister() {
 
                                 <div className="grid grid-cols-1 gap-3">
                                   <Input
-                                    value={product.name}
-                                    onChange={(e) => updateTreatmentProduct(tIndex, pIndex, "name", e.target.value)}
-                                    placeholder="Product Name"
+                                  value={product.name}
+                                  onChange={(e) => updateTreatmentProduct(tIndex, pIndex, "name", e.target.value)}
+                                    placeholder="Enter product name"
                                     className="border-2"
                                   />
                                   <Input
-                                    value={product.description}
-                                    onChange={(e) => updateTreatmentProduct(tIndex, pIndex, "description", e.target.value)}
-                                    placeholder="Product Description"
+                                  value={product.description}
+                                  onChange={(e) => updateTreatmentProduct(tIndex, pIndex, "description", e.target.value)}
+                                    placeholder="Enter product description"
                                     className="border-2"
                                   />
                                   <Input
-                                    value={product.link}
-                                    onChange={(e) => updateTreatmentProduct(tIndex, pIndex, "link", e.target.value)}
-                                    placeholder="Product Link (URL)"
+                                  value={product.link}
+                                  onChange={(e) => updateTreatmentProduct(tIndex, pIndex, "link", e.target.value)}
+                                    placeholder="Paste the product URL"
                                     type="url"
                                     className="border-2"
                                   />
@@ -822,3 +793,6 @@ export function DermatologistRegister() {
     </div>
   );
 }
+
+
+

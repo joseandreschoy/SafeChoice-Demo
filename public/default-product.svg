@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-label="Default product image">
+  <rect width="300" height="300" fill="#eef4da"/>
+  <rect x="95" y="70" width="110" height="160" rx="18" fill="#6e8b3d"/>
+  <rect x="118" y="46" width="64" height="32" rx="10" fill="#9fb860"/>
+  <rect x="118" y="120" width="64" height="10" rx="5" fill="#dce7bb"/>
+  <rect x="118" y="144" width="64" height="10" rx="5" fill="#dce7bb"/>
+</svg>

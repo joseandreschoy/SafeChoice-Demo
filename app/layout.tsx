@@ -3,8 +3,8 @@ import { Toaster } from "@/app/components/ui/sonner";
 import "@/app/styles/index.css";
 
 export const metadata = {
-  title: "Dermatology Treatment Management",
-  description: "Advanced dermatology treatment management system for practitioners and patients",
+  title: "SafeChoice",
+  description: "SafeChoice helps patients and practitioners manage dermatology treatments and prescriptions.",
 };
 
 export default function RootLayout({

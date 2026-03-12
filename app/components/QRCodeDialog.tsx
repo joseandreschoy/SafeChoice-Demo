@@ -4,7 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { QrCode, Download, ExternalLink } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
-import { Dermatologist } from "../lib/storage";
+import type { Dermatologist } from "../lib/types";
 
 interface QRCodeDialogProps {
   dermatologist: Dermatologist;
