@@ -304,161 +304,212 @@ export function AdminDashboard() {
                       </div>
                       <div>
                         <Label htmlFor="pdf">Upload PDF</Label>
-                        <Input id="pdf" name="pdf" type="file" accept="application/pdf" required className="border-2" />
+                        <Input id="pdf" name="pdf" type="file" accept=".pdf" required className="border-2" />
+                        <p className="text-sm text-muted-foreground mt-1">Upload treatment protocol document (PDF format)</p>
                       </div>
-                      <Button type="submit" className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">
-                        Add Treatment
-                      </Button>
+                      <div className="flex justify-end gap-2 pt-4">
+                        <Button type="button" variant="outline" onClick={() => setShowTreatmentDialog(false)}>
+                          Cancel
+                        </Button>
+                        <Button type="submit" className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">Add Treatment</Button>
+                      </div>
                     </form>
                   </DialogContent>
                 </Dialog>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                {treatments.map(treatment => (
-                  <Card key={treatment.id} className="bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950 dark:to-blue-950 border-2 border-primary/20 overflow-hidden relative">
-                    <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
-                    <CardHeader className="relative">
-                      <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-                        <div className="flex items-start gap-4">
-                          <div className="relative">
-                            <div className="absolute inset-0 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl blur-lg opacity-50"></div>
-                            <img 
-                              src={currentDermatologist?.photoUrl}
-                              alt={currentDermatologist?.name}
-                              className="relative w-20 h-20 object-cover rounded-xl border-2 border-white dark:border-gray-800 shadow-lg"
-                            />
+
+              <div className="grid grid-cols-1 gap-6">
+                {treatments.map(treatment => {
+                  const products = productMap.get(treatment.id) || [];
+                  return (
+                    <Card key={treatment.id} className="border-2 hover:shadow-xl transition-all duration-300">
+                      <CardHeader className="bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-950 dark:to-blue-950">
+                        <div className="flex justify-between items-start">
+                          <div className="flex-1">
+                            <CardTitle className="text-2xl">{treatment.title}</CardTitle>
+                            <CardDescription className="mt-2 text-base">{treatment.description}</CardDescription>
+                            <div className="flex gap-2 mt-4 flex-wrap">
+                              <Badge className="bg-primary">{treatment.condition}</Badge>
+                              <Badge variant="outline" className="border-secondary text-secondary">{treatment.skinType}</Badge>
+                              <Badge variant="outline">{treatment.severity}</Badge>
+                            </div>
                           </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteTreatment(treatment.id)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="pt-6">
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between p-4 bg-muted rounded-lg border-2">
+                            <div className="flex items-center gap-3">
+                              <div className="p-2 bg-primary rounded-lg">
+                                <FileText className="w-5 h-5 text-primary-foreground" />
+                              </div>
+                              <span className="text-sm font-semibold">{treatment.pdfName}</span>
+                            </div>
+                            <Button variant="outline" size="sm" className="border-2" asChild>
+                              <a href={treatment.pdfUrl} target="_blank" rel="noopener noreferrer">
+                                View PDF
+                              </a>
+                            </Button>
+                          </div>
+
                           <div>
-                            <CardTitle className="text-3xl text-foreground">{treatment.title}</CardTitle>
-                            <CardDescription className="text-lg mt-1 text-muted-foreground">
-                              {treatment.condition} • {treatment.skinType} • {treatment.severity}
-                            </CardDescription>
+                            <div className="flex justify-between items-center mb-3">
+                              <h4 className="font-semibold text-base flex items-center gap-2">
+                                <Package className="w-4 h-4 text-primary" />
+                                Recommended Products ({products.length})
+                              </h4>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="border-2"
+                                onClick={() => {
+                                  setSelectedTreatmentForProduct(treatment.id);
+                                  setShowProductDialog(true);
+                                }}
+                              >
+                                <Plus className="w-3 h-3 mr-1" />
+                                Add Product
+                              </Button>
+                            </div>
+                            {products.length > 0 ? (
+                              <div className="space-y-2">
+                                {products.map(product => (
+                                  <div key={product.id} className="flex items-start justify-between p-4 bg-card border-2 rounded-lg hover:shadow-md transition-shadow">
+                                    <div className="flex-1">
+                                      <p className="font-semibold text-sm">{product.name}</p>
+                                      <p className="text-xs text-muted-foreground mt-1">{product.description}</p>
+                                      <a
+                                        href={product.link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-xs text-primary hover:underline mt-2 inline-block"
+                                      >
+                                        {product.link}
+                                      </a>
+                                    </div>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleDeleteProduct(product.id)}
+                                      className="text-destructive hover:text-destructive hover:bg-destructive/10 ml-2"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </Button>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-sm text-muted-foreground text-center py-6 bg-muted rounded-lg border-2 border-dashed">No products added yet</p>
+                            )}
                           </div>
                         </div>
-                        <QRCodeDialog dermatologist={currentDermatologist} />
-                      </div>
-                    </CardHeader>
-                    <CardContent className="relative">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="bg-gradient-to-br from-cyan-500 to-cyan-600 dark:from-cyan-600 dark:to-cyan-700 rounded-xl p-5 text-white shadow-lg">
-                          <FileText className="w-8 h-8 mb-2 opacity-80" />
-                          <p className="text-sm opacity-90">Total Treatments</p>
-                          <p className="text-4xl font-bold mt-1">{treatments.length}</p>
-                        </div>
-                        <div className="bg-gradient-to-br from-teal-500 to-teal-600 dark:from-teal-600 dark:to-teal-700 rounded-xl p-5 text-white shadow-lg">
-                          <Package className="w-8 h-8 mb-2 opacity-80" />
-                          <p className="text-sm opacity-90">Total Products</p>
-                          <p className="text-4xl font-bold mt-1">
-                            {Array.from(productMap.values()).reduce((sum, products) => sum + products.length, 0)}
-                          </p>
-                        </div>
-                        <div className="bg-gradient-to-br from-blue-500 to-blue-600 dark:from-blue-600 dark:to-blue-700 rounded-xl p-5 text-white shadow-lg">
-                          <User className="w-8 h-8 mb-2 opacity-80" />
-                          <p className="text-sm opacity-90">Your QR Link</p>
-                          <p className="text-xs mt-2 font-mono bg-white/20 px-2 py-1 rounded truncate">
-                            /dr/{currentDermatologist?.id}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
+
+              {treatments.length === 0 && (
+                <Card className="p-16 border-dashed border-2">
+                  <div className="text-center">
+                    <div className="inline-block p-6 bg-gradient-to-br from-cyan-100 to-blue-100 dark:from-cyan-900 dark:to-blue-900 rounded-full mb-6">
+                      <FileText className="w-16 h-16 text-primary" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-foreground mb-3">No treatments yet</h3>
+                    <p className="text-lg text-muted-foreground mb-6">Get started by adding your first treatment plan</p>
+                    <Button onClick={() => setShowTreatmentDialog(true)} className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Treatment
+                    </Button>
+                  </div>
+                </Card>
+              )}
             </TabsContent>
 
             {/* Products Tab */}
             <TabsContent value="products" className="space-y-4">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-3">
-                  <div className="h-1 w-12 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"></div>
-                  <h2 className="text-3xl font-bold text-foreground">Recommended Products</h2>
-                </div>
-                <Dialog open={showProductDialog} onOpenChange={setShowProductDialog}>
-                  <DialogTrigger asChild>
-                    <Button className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">
-                      <Plus className="w-4 h-4 mr-2" />
-                      Add Product
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                      <DialogTitle className="text-2xl">Add New Product</DialogTitle>
-                      <DialogDescription className="text-base">Configure the product details</DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleAddProduct} className="space-y-4">
-                      <div>
-                        <Label htmlFor="name">Product Name</Label>
-                        <Input id="name" name="name" required placeholder="e.g., Acne Treatment Protocol" className="border-2" />
-                      </div>
-                      <div>
-                        <Label htmlFor="description">Description</Label>
-                        <Textarea id="description" name="description" required placeholder="Brief description of the product" className="border-2" />
-                      </div>
-                      <div>
-                        <Label htmlFor="link">Product Link</Label>
-                        <Input id="link" name="link" required placeholder="e.g., https://example.com/product" className="border-2" />
-                      </div>
-                      <Button type="submit" className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">
-                        Add Product
-                      </Button>
-                    </form>
-                  </DialogContent>
-                </Dialog>
+              <div className="flex items-center gap-3">
+                <div className="h-1 w-12 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"></div>
+                <h2 className="text-3xl font-bold text-foreground">All Products</h2>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                {Array.from(productMap.values()).flat().map(product => (
-                  <Card key={product.id} className="bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950 dark:to-blue-950 border-2 border-primary/20 overflow-hidden relative">
-                    <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-full blur-3xl"></div>
-                    <CardHeader className="relative">
-                      <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-                        <div className="flex items-start gap-4">
-                          <div className="relative">
-                            <div className="absolute inset-0 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl blur-lg opacity-50"></div>
-                            <img 
-                              src={currentDermatologist?.photoUrl}
-                              alt={currentDermatologist?.name}
-                              className="relative w-20 h-20 object-cover rounded-xl border-2 border-white dark:border-gray-800 shadow-lg"
-                            />
-                          </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {Array.from(productMap.entries()).map(([treatmentId, products]) => {
+                  const treatment = treatments.find(t => t.id === treatmentId);
+                  return products.map(product => (
+                    <Card key={product.id} className="border-2 hover:shadow-xl transition-all duration-300">
+                      <CardHeader className="bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950 dark:to-blue-950">
+                        <div className="flex justify-between items-start">
                           <div>
-                            <CardTitle className="text-3xl text-foreground">{product.name}</CardTitle>
-                            <CardDescription className="text-lg mt-1 text-muted-foreground">
-                              {product.description}
-                            </CardDescription>
+                            <CardTitle className="text-lg">{product.name}</CardTitle>
+                            {treatment && (
+                              <CardDescription className="mt-1">
+                                For: {treatment.title}
+                              </CardDescription>
+                            )}
                           </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteProduct(product.id)}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
                         </div>
-                        <QRCodeDialog dermatologist={currentDermatologist} />
-                      </div>
-                    </CardHeader>
-                    <CardContent className="relative">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="bg-gradient-to-br from-cyan-500 to-cyan-600 dark:from-cyan-600 dark:to-cyan-700 rounded-xl p-5 text-white shadow-lg">
-                          <FileText className="w-8 h-8 mb-2 opacity-80" />
-                          <p className="text-sm opacity-90">Total Treatments</p>
-                          <p className="text-4xl font-bold mt-1">{treatments.length}</p>
-                        </div>
-                        <div className="bg-gradient-to-br from-teal-500 to-teal-600 dark:from-teal-600 dark:to-teal-700 rounded-xl p-5 text-white shadow-lg">
-                          <Package className="w-8 h-8 mb-2 opacity-80" />
-                          <p className="text-sm opacity-90">Total Products</p>
-                          <p className="text-4xl font-bold mt-1">
-                            {Array.from(productMap.values()).reduce((sum, products) => sum + products.length, 0)}
-                          </p>
-                        </div>
-                        <div className="bg-gradient-to-br from-blue-500 to-blue-600 dark:from-blue-600 dark:to-blue-700 rounded-xl p-5 text-white shadow-lg">
-                          <User className="w-8 h-8 mb-2 opacity-80" />
-                          <p className="text-sm opacity-90">Your QR Link</p>
-                          <p className="text-xs mt-2 font-mono bg-white/20 px-2 py-1 rounded truncate">
-                            /dr/{currentDermatologist?.id}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardHeader>
+                      <CardContent className="pt-4">
+                        <p className="text-sm text-muted-foreground mb-4">{product.description}</p>
+                        <Button variant="outline" size="sm" className="w-full border-2" asChild>
+                          <a href={product.link} target="_blank" rel="noopener noreferrer">
+                            View Product Link
+                          </a>
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ));
+                })}
               </div>
             </TabsContent>
           </Tabs>
         )}
+
+        {/* Product Dialog */}
+        <Dialog open={showProductDialog} onOpenChange={setShowProductDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="text-2xl">Add Product</DialogTitle>
+              <DialogDescription className="text-base">Add a recommended product with purchase link</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleAddProduct} className="space-y-4">
+              <div>
+                <Label htmlFor="product-name">Product Name</Label>
+                <Input id="product-name" name="name" required placeholder="e.g., CeraVe Foaming Cleanser" className="border-2" />
+              </div>
+              <div>
+                <Label htmlFor="product-description">Description</Label>
+                <Textarea id="product-description" name="description" required placeholder="Brief product description" className="border-2" />
+              </div>
+              <div>
+                <Label htmlFor="product-link">Product Link</Label>
+                <Input id="product-link" name="link" type="url" required placeholder="https://example.com/product" className="border-2" />
+              </div>
+              <div className="flex justify-end gap-2 pt-4">
+                <Button type="button" variant="outline" onClick={() => setShowProductDialog(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700">Add Product</Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
