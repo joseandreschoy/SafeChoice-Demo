@@ -1,7 +1,5 @@
 
-  # Dermatology Admin and Finder
-
-  This is a code bundle for Dermatology Admin and Finder. The original project is available at https://www.figma.com/design/sHFQcZjKgvDpk1JgWS2Xoc/Dermatology-Admin-and-Finder.
+  # SafeChoice App
 
   ## Running the code
 
