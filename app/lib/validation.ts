@@ -37,3 +37,8 @@ export const prescriptionMutationSchema = z.object({
   treatmentId: z.string().uuid(),
   action: z.enum(["save", "utilize"]),
 });
+
+export const basketMutationSchema = z.object({
+  productId: z.string().uuid(),
+  productType: z.enum(["treatment", "endorsed"]),
+});

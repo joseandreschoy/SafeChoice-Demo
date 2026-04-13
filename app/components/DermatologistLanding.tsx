@@ -11,6 +11,7 @@ import {
   Clock,
   ArrowLeft,
   ShoppingBag,
+  ShoppingBasket,
   Stethoscope,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
@@ -19,6 +20,7 @@ import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
 import { ThemeToggle } from "./ThemeToggle";
 import { PatientPrescriptionActions } from "./PatientPrescriptionActions";
+import { PatientBasketButton } from "./PatientBasketButton";
 import { getCurrentUser, getDermatologistLanding } from "../lib/api";
 import type { AuthUser, DermatologistLandingData } from "../lib/types";
 
@@ -97,7 +99,20 @@ export function DermatologistLanding() {
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to Treatment Finder
             </Link>
-            <ThemeToggle />
+            <div className="flex items-center gap-3">
+              {currentUser?.role === "patient" && (
+                <Link href="/patient?tab=basket">
+                  <Button
+                    variant="secondary"
+                    className="bg-white/20 hover:bg-white/30 text-white border-white/30"
+                  >
+                    <ShoppingBasket className="w-4 h-4 mr-2" />
+                    Basket
+                  </Button>
+                </Link>
+              )}
+              <ThemeToggle />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start pb-12">
@@ -221,15 +236,23 @@ export function DermatologistLanding() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button
-                      asChild
-                      className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
-                    >
-                      <a href={product.link} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="w-4 h-4 mr-2" />
-                        View Product
-                      </a>
-                    </Button>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <PatientBasketButton
+                        currentUser={currentUser}
+                        productId={product.id}
+                        productType="endorsed"
+                        className="w-full border-2"
+                      />
+                      <Button
+                        asChild
+                        className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
+                      >
+                        <a href={product.link} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="w-4 h-4 mr-2" />
+                          View Product
+                        </a>
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               ))}
@@ -314,7 +337,7 @@ export function DermatologistLanding() {
                           {treatment.products.map((product) => (
                             <div
                               key={product.id}
-                              className="flex items-start justify-between p-3 bg-muted rounded-lg hover:bg-accent transition-colors group"
+                              className="flex flex-col gap-3 p-3 bg-muted rounded-lg hover:bg-accent transition-colors group sm:flex-row sm:items-start sm:justify-between"
                             >
                               <div className="flex-1">
                                 <p className="font-medium text-sm text-foreground">{product.name}</p>
@@ -322,15 +345,23 @@ export function DermatologistLanding() {
                                   {product.description}
                                 </p>
                               </div>
-                              <a
-                                href={product.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="ml-3 text-primary hover:text-secondary flex-shrink-0 transition-colors"
-                                title="View product"
-                              >
-                                <ExternalLink className="w-4 h-4" />
-                              </a>
+                              <div className="flex flex-shrink-0 items-center gap-2 sm:ml-3">
+                                <PatientBasketButton
+                                  currentUser={currentUser}
+                                  productId={product.id}
+                                  productType="treatment"
+                                  className="h-8 border-2 px-3 text-xs"
+                                />
+                                <a
+                                  href={product.link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:text-secondary transition-colors"
+                                  title="View product"
+                                >
+                                  <ExternalLink className="w-4 h-4" />
+                                </a>
+                              </div>
                             </div>
                           ))}
                         </div>

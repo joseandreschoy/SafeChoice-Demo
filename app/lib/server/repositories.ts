@@ -1,5 +1,7 @@
 import { getSupabaseAdmin } from "@/app/lib/supabase/admin";
 import type {
+  BasketItem,
+  BasketProductType,
   CatalogFilters,
   CatalogTreatment,
   DashboardData,
@@ -75,6 +77,16 @@ interface PatientPrescriptionRow {
   updated_at: string;
 }
 
+interface PatientBasketItemRow {
+  id: string;
+  patient_user_id: string;
+  treatment_product_id: string | null;
+  endorsed_product_id: string | null;
+  quantity: number;
+  created_at: string;
+  updated_at: string;
+}
+
 const DEFAULT_PHOTO_URL = "/default-profile.svg";
 const DEFAULT_PRODUCT_IMAGE_URL = "/default-product.svg";
 
@@ -111,6 +123,14 @@ const mapEndorsedProducts = (rows: EndorsedProductRow[]): EndorsedProduct[] =>
     link: row.link,
     imageUrl: row.image_url || DEFAULT_PRODUCT_IMAGE_URL,
   }));
+
+const getBasketProductReference = (
+  productType: BasketProductType,
+  productId: string,
+) =>
+  productType === "treatment"
+    ? { treatment_product_id: productId, endorsed_product_id: null }
+    : { treatment_product_id: null, endorsed_product_id: productId };
 
 const mapDermatologist = (
   profile: ProfileRow,
@@ -234,6 +254,161 @@ const fetchProductsByTreatmentIds = async (treatmentIds: string[]) => {
   });
 
   return grouped;
+};
+
+const fetchProductsByIds = async (productIds: string[]) => {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (productIds.length === 0) {
+    return new Map<string, TreatmentProductRow>();
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("treatment_products")
+    .select("id, treatment_id, name, description, link, created_at")
+    .in("id", productIds)
+    .returns<TreatmentProductRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return new Map(data.map((row) => [row.id, row]));
+};
+
+const fetchEndorsedProductsByIds = async (productIds: string[]) => {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (productIds.length === 0) {
+    return new Map<string, EndorsedProductRow>();
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("endorsed_products")
+    .select("id, dermatologist_user_id, name, description, category, link, image_url")
+    .in("id", productIds)
+    .returns<EndorsedProductRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return new Map(data.map((row) => [row.id, row]));
+};
+
+const fetchTreatmentsByIds = async (treatmentIds: string[]) => {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (treatmentIds.length === 0) {
+    return new Map<string, TreatmentRow>();
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("treatments")
+    .select(
+      "id, dermatologist_user_id, title, description, pdf_url, pdf_name, condition, skin_type, severity, created_at",
+    )
+    .in("id", treatmentIds)
+    .returns<TreatmentRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return new Map(data.map((row) => [row.id, row]));
+};
+
+const mapBasketItems = async (rows: PatientBasketItemRow[]): Promise<BasketItem[]> => {
+  const treatmentProductIds = rows
+    .map((row) => row.treatment_product_id)
+    .filter((id): id is string => Boolean(id));
+  const endorsedProductIds = rows
+    .map((row) => row.endorsed_product_id)
+    .filter((id): id is string => Boolean(id));
+
+  const [treatmentProducts, endorsedProducts] = await Promise.all([
+    fetchProductsByIds(treatmentProductIds),
+    fetchEndorsedProductsByIds(endorsedProductIds),
+  ]);
+  const treatmentIds = Array.from(
+    new Set(
+      Array.from(treatmentProducts.values()).map((product) => product.treatment_id),
+    ),
+  );
+  const treatmentRows = await fetchTreatmentsByIds(treatmentIds);
+  const dermatologistUserIds = Array.from(
+    new Set([
+      ...Array.from(treatmentRows.values()).map((row) => row.dermatologist_user_id),
+      ...Array.from(endorsedProducts.values()).map((row) => row.dermatologist_user_id),
+    ]),
+  );
+  const dermatologistMap = await buildDermatologistMap(dermatologistUserIds);
+
+  return rows.flatMap<BasketItem>((row) => {
+    if (row.treatment_product_id) {
+      const product = treatmentProducts.get(row.treatment_product_id);
+      const treatment = product ? treatmentRows.get(product.treatment_id) : undefined;
+      const dermatologist = treatment
+        ? dermatologistMap.get(treatment.dermatologist_user_id)
+        : undefined;
+
+      if (!product || !treatment || !dermatologist) {
+        return [];
+      }
+
+      return [
+        {
+          id: row.id,
+          patientId: row.patient_user_id,
+          productId: product.id,
+          productType: "treatment" as const,
+          name: product.name,
+          description: product.description,
+          link: product.link,
+          category: null,
+          imageUrl: null,
+          treatmentId: treatment.id,
+          treatmentTitle: treatment.title,
+          dermatologistId: dermatologist.id,
+          dermatologistName: dermatologist.name,
+          quantity: row.quantity,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        },
+      ];
+    }
+
+    if (row.endorsed_product_id) {
+      const product = endorsedProducts.get(row.endorsed_product_id);
+      const dermatologist = product
+        ? dermatologistMap.get(product.dermatologist_user_id)
+        : undefined;
+
+      if (!product || !dermatologist) {
+        return [];
+      }
+
+      return [
+        {
+          id: row.id,
+          patientId: row.patient_user_id,
+          productId: product.id,
+          productType: "endorsed" as const,
+          name: product.name,
+          description: product.description,
+          link: product.link,
+          category: product.category,
+          imageUrl: product.image_url || DEFAULT_PRODUCT_IMAGE_URL,
+          treatmentId: null,
+          treatmentTitle: null,
+          dermatologistId: dermatologist.id,
+          dermatologistName: dermatologist.name,
+          quantity: row.quantity,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        },
+      ];
+    }
+
+    return [];
+  });
 };
 
 const fetchTreatments = async (filters?: CatalogFilters, dermatologistUserId?: string) => {
@@ -499,7 +674,142 @@ export const getPatientPrescriptionHistory = async (
   return {
     currentUser,
     items,
+    basketItems: await getPatientBasketItems(patientUserId),
   };
+};
+
+export const getPatientBasketItems = async (patientUserId: string): Promise<BasketItem[]> => {
+  const supabaseAdmin = getSupabaseAdmin();
+
+  const { data, error } = await supabaseAdmin
+    .from("patient_basket_items")
+    .select(
+      "id, patient_user_id, treatment_product_id, endorsed_product_id, quantity, created_at, updated_at",
+    )
+    .eq("patient_user_id", patientUserId)
+    .order("updated_at", { ascending: false })
+    .returns<PatientBasketItemRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return mapBasketItems(data);
+};
+
+export const getPatientBasket = async (patientUserId: string) => {
+  const currentUser = await buildAuthUser(patientUserId);
+
+  if (!currentUser || currentUser.role !== "patient") {
+    throw new Error("Patient account not found.");
+  }
+
+  return {
+    currentUser,
+    items: await getPatientBasketItems(patientUserId),
+  };
+};
+
+export const addPatientBasketItem = async (
+  patientUserId: string,
+  productType: BasketProductType,
+  productId: string,
+) => {
+  const supabaseAdmin = getSupabaseAdmin();
+  const productMap =
+    productType === "treatment"
+      ? await fetchProductsByIds([productId])
+      : await fetchEndorsedProductsByIds([productId]);
+
+  if (!productMap.has(productId)) {
+    throw new Error("Product not found.");
+  }
+
+  let existingQuery = supabaseAdmin
+    .from("patient_basket_items")
+    .select(
+      "id, patient_user_id, treatment_product_id, endorsed_product_id, quantity, created_at, updated_at",
+    )
+    .eq("patient_user_id", patientUserId);
+
+  existingQuery =
+    productType === "treatment"
+      ? existingQuery.eq("treatment_product_id", productId)
+      : existingQuery.eq("endorsed_product_id", productId);
+
+  const { data: existing, error: existingError } =
+    await existingQuery.maybeSingle<PatientBasketItemRow>();
+
+  if (existingError) {
+    throw existingError;
+  }
+
+  const now = new Date().toISOString();
+
+  if (existing) {
+    const { data: updated, error: updateError } = await supabaseAdmin
+      .from("patient_basket_items")
+      .update({
+        quantity: existing.quantity,
+        updated_at: now,
+      })
+      .eq("id", existing.id)
+      .select(
+        "id, patient_user_id, treatment_product_id, endorsed_product_id, quantity, created_at, updated_at",
+      )
+      .single<PatientBasketItemRow>();
+
+    if (updateError) {
+      throw updateError;
+    }
+
+    const [item] = await mapBasketItems([updated]);
+    return item;
+  }
+
+  const { data: created, error: createError } = await supabaseAdmin
+    .from("patient_basket_items")
+    .insert({
+      patient_user_id: patientUserId,
+      ...getBasketProductReference(productType, productId),
+      quantity: 1,
+      created_at: now,
+      updated_at: now,
+    })
+    .select(
+      "id, patient_user_id, treatment_product_id, endorsed_product_id, quantity, created_at, updated_at",
+    )
+    .single<PatientBasketItemRow>();
+
+  if (createError) {
+    throw createError;
+  }
+
+  const [item] = await mapBasketItems([created]);
+  return item;
+};
+
+export const removePatientBasketItem = async (
+  patientUserId: string,
+  productType: BasketProductType,
+  productId: string,
+) => {
+  const supabaseAdmin = getSupabaseAdmin();
+  let query = supabaseAdmin
+    .from("patient_basket_items")
+    .delete()
+    .eq("patient_user_id", patientUserId);
+
+  query =
+    productType === "treatment"
+      ? query.eq("treatment_product_id", productId)
+      : query.eq("endorsed_product_id", productId);
+
+  const { error } = await query;
+
+  if (error) {
+    throw error;
+  }
 };
 
 export const isEmailTaken = async (email: string) => {

@@ -41,6 +41,27 @@ export interface Product {
   createdAt: string;
 }
 
+export type BasketProductType = "treatment" | "endorsed";
+
+export interface BasketItem {
+  id: string;
+  patientId: string;
+  productId: string;
+  productType: BasketProductType;
+  name: string;
+  description: string;
+  link: string;
+  category?: string | null;
+  imageUrl?: string | null;
+  treatmentId?: string | null;
+  treatmentTitle?: string | null;
+  dermatologistId?: string | null;
+  dermatologistName: string;
+  quantity: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Treatment {
   id: string;
   dermatologistId: string;
@@ -96,6 +117,12 @@ export interface PatientPrescriptionHistoryItem {
 export interface PatientPrescriptionHistory {
   currentUser: AuthUser;
   items: PatientPrescriptionHistoryItem[];
+  basketItems: BasketItem[];
+}
+
+export interface PatientBasket {
+  currentUser: AuthUser;
+  items: BasketItem[];
 }
 
 export interface RegisterPatientInput {
@@ -115,6 +142,11 @@ export interface CreateProductInput {
   name: string;
   description: string;
   link: string;
+}
+
+export interface BasketMutationInput {
+  productId: string;
+  productType: BasketProductType;
 }
 
 export interface CatalogFilters {

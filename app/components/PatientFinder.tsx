@@ -11,6 +11,7 @@ import {
   UserPlus,
   LogOut,
   LayoutDashboard,
+  ShoppingBasket,
 } from "lucide-react";
 import {
   Card,
@@ -30,6 +31,7 @@ import {
 import { Badge } from "./ui/badge";
 import { ThemeToggle } from "./ThemeToggle";
 import { PatientPrescriptionActions } from "./PatientPrescriptionActions";
+import { PatientBasketButton } from "./PatientBasketButton";
 import { getCatalogTreatments, getCurrentUser, logout } from "../lib/api";
 import type { AuthUser, CatalogTreatment } from "../lib/types";
 
@@ -125,6 +127,16 @@ export function PatientFinder() {
                     >
                       <LayoutDashboard className="w-4 h-4 mr-2" />
                       My Prescriptions
+                    </Button>
+                  </Link>
+                  <Link href="/patient?tab=basket">
+                    <Button
+                      variant="secondary"
+                      size="lg"
+                      className="bg-white/20 hover:bg-white/30 text-white border-white/30"
+                    >
+                      <ShoppingBasket className="w-4 h-4 mr-2" />
+                      Basket
                     </Button>
                   </Link>
                   <Button
@@ -339,7 +351,7 @@ export function PatientFinder() {
                       {treatment.products.map((product) => (
                         <div
                           key={product.id}
-                          className="flex items-start justify-between p-3 bg-muted rounded-lg hover:bg-accent transition-colors group"
+                          className="flex flex-col gap-3 p-3 bg-muted rounded-lg hover:bg-accent transition-colors group sm:flex-row sm:items-start sm:justify-between"
                         >
                           <div className="flex-1">
                             <p className="font-medium text-sm text-foreground">{product.name}</p>
@@ -347,14 +359,23 @@ export function PatientFinder() {
                               {product.description}
                             </p>
                           </div>
-                          <a
-                            href={product.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="ml-3 text-primary hover:text-secondary flex-shrink-0 transition-colors"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
+                          <div className="flex flex-shrink-0 items-center gap-2 sm:ml-3">
+                            <PatientBasketButton
+                              currentUser={currentUser}
+                              productId={product.id}
+                              productType="treatment"
+                              className="h-8 border-2 px-3 text-xs"
+                            />
+                            <a
+                              href={product.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:text-secondary transition-colors"
+                              title="View product"
+                            >
+                              <ExternalLink className="w-4 h-4" />
+                            </a>
+                          </div>
                         </div>
                       ))}
                     </div>

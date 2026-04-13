@@ -3,6 +3,8 @@
 import type {
   ApiErrorPayload,
   AuthUser,
+  BasketItem,
+  BasketMutationInput,
   CatalogFilters,
   CatalogTreatment,
   CreateProductInput,
@@ -10,6 +12,7 @@ import type {
   DermatologistLandingData,
   LoginInput,
   PatientPrescription,
+  PatientBasket,
   PatientPrescriptionHistory,
   RegisterPatientInput,
 } from "@/app/lib/types";
@@ -144,6 +147,36 @@ export const getPatientPrescriptionHistory = async () =>
       cache: "no-store",
     }),
   );
+
+export const getPatientBasket = async () =>
+  handleResponse<PatientBasket>(
+    await fetch("/api/patient/basket", {
+      cache: "no-store",
+    }),
+  );
+
+export const addPatientBasketItem = async (input: BasketMutationInput) =>
+  handleResponse<BasketItem>(
+    await fetch("/api/patient/basket", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    }),
+  );
+
+export const removePatientBasketItem = async (input: BasketMutationInput) => {
+  await handleResponse<{ success: true }>(
+    await fetch("/api/patient/basket", {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    }),
+  );
+};
 
 export const mutatePatientPrescription = async (
   treatmentId: string,
