@@ -7,6 +7,9 @@ export const getSupabaseAdmin = () => {
   if (!adminClient) {
     const env = getPublicSupabaseEnv();
     const serviceRoleKey = getSupabaseServiceRoleKey();
+    if (!env.supabaseUrl || !serviceRoleKey) {
+      throw new Error("Supabase environment variables are not configured. This app is running in demo mode.");
+    }
     adminClient = createClient<any>(env.supabaseUrl, serviceRoleKey, {
       auth: {
         autoRefreshToken: false,

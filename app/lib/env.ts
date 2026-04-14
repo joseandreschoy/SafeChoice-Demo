@@ -1,11 +1,5 @@
 const readEnv = (name: string): string => {
-  const value = process.env[name];
-
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-
-  return value;
+  return process.env[name] ?? "";
 };
 
 export const getPublicSupabaseEnv = () => ({
@@ -13,5 +7,4 @@ export const getPublicSupabaseEnv = () => ({
   supabaseAnonKey: readEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
 });
 
-export const getSupabaseServiceRoleKey = () =>
-  readEnv("SUPABASE_SERVICE_ROLE_KEY");
+export const getSupabaseServiceRoleKey = () => readEnv("SUPABASE_SERVICE_ROLE_KEY");

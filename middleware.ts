@@ -2,8 +2,20 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicSupabaseEnv } from "@/app/lib/env";
 
+const useDemoData =
+  process.env.NEXT_PUBLIC_DISABLE_SUPABASE === "true" ||
+  process.env.NODE_ENV === "production";
+
 export async function middleware(request: NextRequest) {
+  if (useDemoData) {
+    return NextResponse.next({ request });
+  }
+
   const env = getPublicSupabaseEnv();
+  if (!env.supabaseUrl || !env.supabaseAnonKey) {
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({
     request,
   });
